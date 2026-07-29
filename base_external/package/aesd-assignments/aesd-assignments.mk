@@ -6,11 +6,13 @@
 ##############################################################
 
 #TODO: Fill up the contents below in order to reference your assignment 3 git contents
-AESD_ASSIGNMENTS_VERSION = cfa8f5f
+#AESD_ASSIGNMENTS_VERSION = 020722bbbb61542c3388b160c0fc5d0decd495bf
+AESD_ASSIGNMENTS_VERSION = HEAD
+
 # Note: Be sure to reference the *ssh* repository URL here (not https) to work properly
 # with ssh keys and the automated build/test system.
 # Your site should start with git@github.com:
-AESD_ASSIGNMENTS_SITE = git@github.com:cu-ecen-aeld/assignments-3-and-later-FreeSpirit9009.git
+AESD_ASSIGNMENTS_SITE = git@github.com:cu-ecen-aeld/assignments-3-and-later-FreeSpirit9009
 AESD_ASSIGNMENTS_SITE_METHOD = git
 AESD_ASSIGNMENTS_GIT_SUBMODULES = YES
 
@@ -18,12 +20,17 @@ AESD_ASSIGNMENTS_GIT_SUBMODULES = YES
 #AESD_ASSIGNMENTS_SITE = /home/georg/dev/training/aesd-assignments
 #AESD_ASSIGNMENTS_SITE_METHOD = local
 
-#AESD_ASSIGNMENTS_INSTALL_TARGET = YES
+AESD_ASSIGNMENTS_INSTALL_TARGET = YES
 
+AESDSOCKET_BIN = aesdsocket
+AESDSOCKET_INIT = aesdsocket-start-stop
 
 define AESD_ASSIGNMENTS_BUILD_CMDS
 	echo "Building writer in finder-app..."
 	$(MAKE) $(TARGET_CONFIGURE_OPTS) -C $(@D)/finder-app all
+	echo "Building server..."
+	$(MAKE) $(TARGET_CONFIGURE_OPTS) CC="$(TARGET_CC)" CXX="$(TARGET_CXX)" LD="$(TARGET_LD)" \
+		CFLAGS="$(TARGET_CFLAGS)" -C $(@D)/server all	
 endef
 
 # TODO add your writer, finder and finder-test utilities/scripts to the installation steps below
@@ -36,6 +43,20 @@ define AESD_ASSIGNMENTS_INSTALL_TARGET_CMDS
     $(INSTALL) -D -m 0755 $(@D)/finder-app/finder-test.sh $(TARGET_DIR)/usr/bin/finder-test.sh
     $(INSTALL) -D -m 0755 $(@D)/finder-app/finder.sh $(TARGET_DIR)/usr/bin/finder.sh
     $(INSTALL) -D -m 0755 $(@D)/finder-app/writer $(TARGET_DIR)/usr/bin/writer
+
+    # Install the daemon binary
+    $(INSTALL) -D -m 0755 $(@D)/server/$(AESDSOCKET_BIN) \
+	$(TARGET_DIR)/usr/bin/$(AESDSOCKET_BIN)
+
+    # Install start/stop script
+    $(INSTALL) -D -m 0755 $(@D)/server/$(AESDSOCKET_INIT) \
+	$(TARGET_DIR)/etc/init.d/S99aesdsocket
+
+    # Patch the script's DAEMON path to match where we installed the binary.
+    # IMPORTANT: do NOT add extra -i/-e here; $(SED) already carries them.
+    $(SED) 's|^DAEMON=".*"|DAEMON="/usr/bin/$(AESDSOCKET_BIN)"|' \
+	$(TARGET_DIR)/etc/init.d/S99aesdsocket
+
 endef
 
 $(eval $(generic-package))
